@@ -1,0 +1,257 @@
+-- Nova's TP UI (Full LocalScript)
+-- Put this LocalScript inside StarterGui
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- wait for character root part when needed
+local function getHRP()
+    local c = player.Character or player.CharacterAdded:Wait()
+    return c:WaitForChild("HumanoidRootPart")
+end
+
+-- ScreenGui
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NovaTP"
+ScreenGui.Parent = playerGui
+ScreenGui.ResetOnSpawn = false
+
+-- Main Frame
+local Frame = Instance.new("Frame")
+Frame.Name = "MainFrame"
+Frame.Size = UDim2.new(0, 220, 0, 150)
+Frame.Position = UDim2.new(0.05, 0, 0.5, -75)
+Frame.BackgroundColor3 = Color3.fromRGB(120, 0, 255)
+Frame.BackgroundTransparency = 0.1
+Frame.Active = true           -- important for receiving input on some devices
+Frame.Parent = ScreenGui
+Frame.ClipsDescendants = true
+
+local UIGradient = Instance.new("UIGradient", Frame)
+UIGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(180, 0, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 0, 200))
+})
+
+local UICorner = Instance.new("UICorner", Frame)
+UICorner.CornerRadius = UDim.new(0, 12)
+
+-- Title
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Position = UDim2.new(0, 0, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "Nova's TP"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.GothamBold
+
+-- Save Button
+local SaveBtn = Instance.new("TextButton", Frame)
+SaveBtn.Size = UDim2.new(1, -20, 0, 40)
+SaveBtn.Position = UDim2.new(0, 10, 0, 40)
+SaveBtn.BackgroundColor3 = Color3.fromRGB(160, 40, 255)
+SaveBtn.Text = "Save Position"
+SaveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SaveBtn.TextScaled = true
+SaveBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", SaveBtn).CornerRadius = UDim.new(0, 8)
+SaveBtn.Active = true
+
+-- TP Button
+local TPBtn = Instance.new("TextButton", Frame)
+TPBtn.Size = UDim2.new(1, -20, 0, 40)
+TPBtn.Position = UDim2.new(0, 10, 0, 90)
+TPBtn.BackgroundColor3 = Color3.fromRGB(160, 40, 255)
+TPBtn.Text = "TP to Position"
+TPBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TPBtn.TextScaled = true
+TPBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", TPBtn).CornerRadius = UDim.new(0, 8)
+TPBtn.Active = true
+
+-- Minimize button
+local MinBtn = Instance.new("TextButton", Frame)
+MinBtn.Size = UDim2.new(0, 30, 0, 30)
+MinBtn.Position = UDim2.new(1, -35, 0, 5)
+MinBtn.BackgroundColor3 = Color3.fromRGB(100, 0, 200)
+MinBtn.Text = "-"
+MinBtn.TextScaled = true
+MinBtn.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 8)
+MinBtn.Active = true
+
+-- Minimized icon
+local MiniIcon = Instance.new("TextButton", ScreenGui)
+MiniIcon.Size = UDim2.new(0, 50, 0, 50)
+MiniIcon.Position = UDim2.new(0.05, 0, 0.7, 0)
+MiniIcon.BackgroundColor3 = Color3.fromRGB(140, 0, 255)
+MiniIcon.Text = "TP"
+MiniIcon.TextScaled = true
+MiniIcon.TextColor3 = Color3.new(1,1,1)
+MiniIcon.Visible = false
+MiniIcon.Name = "MiniIcon"
+Instance.new("UICorner", MiniIcon).CornerRadius = UDim.new(0,12)
+MiniIcon.Active = true
+MiniIcon.ClipsDescendants = true
+
+-- Sound
+local ClickSound = Instance.new("Sound", ScreenGui)
+ClickSound.SoundId = "rbxassetid://6545062795"
+ClickSound.Volume = 1
+
+local function playSound()
+    if ClickSound.IsPlaying then
+        ClickSound:Stop()
+    end
+    ClickSound:Play()
+end
+
+-- Saved pos
+local savedPosition = nil
+
+-- Save / TP behavior
+SaveBtn.MouseButton1Click:Connect(function()
+    playSound()
+    local ok, hrp = pcall(getHRP)
+    if ok and hrp then
+        savedPosition = hrp.Position
+        SaveBtn.Text = "Saved!"
+        task.delay(0.45, function() if SaveBtn and SaveBtn.Parent then SaveBtn.Text = "Save Position" end end)
+    else
+        SaveBtn.Text = "No HRP!"
+        task.delay(0.45, function() if SaveBtn and SaveBtn.Parent then SaveBtn.Text = "Save Position" end end)
+    end
+end)
+
+TPBtn.MouseButton1Click:Connect(function()
+    playSound()
+    if not savedPosition then
+        TPBtn.Text = "No Save!"
+        task.delay(0.45, function() if TPBtn and TPBtn.Parent then TPBtn.Text = "TP to Position" end end)
+        return
+    end
+    local ok, hrp = pcall(getHRP)
+    if ok and hrp then
+        hrp.CFrame = CFrame.new(savedPosition)
+    else
+        TPBtn.Text = "Can't TP!"
+        task.delay(0.45, function() if TPBtn and TPBtn.Parent then TPBtn.Text = "TP to Position" end end)
+    end
+end)
+
+-- Minimize / Maximize
+local minimized = false
+
+local function minimizeUI()
+    if minimized then return end
+    minimized = true
+    playSound()
+    local tween = TweenService:Create(Frame, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0,0,0,0), BackgroundTransparency = 1})
+    tween:Play()
+    tween.Completed:Connect(function()
+        Frame.Visible = false
+        MiniIcon.Visible = true
+    end)
+end
+
+local function maximizeUI()
+    if not minimized then return end
+    minimized = false
+    playSound()
+    MiniIcon.Visible = false
+    Frame.Visible = true
+    Frame.Size = UDim2.new(0,0,0,0)
+    Frame.BackgroundTransparency = 1
+    TweenService:Create(Frame, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0,220,0,150), BackgroundTransparency = 0.1}):Play()
+end
+
+MinBtn.MouseButton1Click:Connect(minimizeUI)
+MiniIcon.MouseButton1Click:Connect(maximizeUI)
+
+-- =========================
+-- DRAGGING: Main Frame
+-- Works for touch and mouse. Uses the input object's state to detect end.
+-- =========================
+
+do
+    local dragging = false
+    local dragStart = Vector2.new(0,0)
+    local startPos = UDim2.new(0,0,0,0)
+    -- when a user begins input on the Frame
+    Frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = Frame.Position
+
+            -- listen for that specific input ending
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    -- update while input changes (mouse move or touch move)
+    UIS.InputChanged:Connect(function(input)
+        if not dragging then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - dragStart
+            local newX = startPos.X.Offset + delta.X
+            local newY = startPos.Y.Offset + delta.Y
+            Frame.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+        end
+    end)
+end
+
+-- =========================
+-- DRAGGING: Minimized Icon (touch + mouse)
+-- =========================
+do
+    local draggingMini = false
+    local dragStart = Vector2.new(0,0)
+    local startPos = MiniIcon.Position
+
+    MiniIcon.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            draggingMini = true
+            dragStart = input.Position
+            startPos = MiniIcon.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    draggingMini = false
+                end
+            end)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if not draggingMini then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = input.Position - dragStart
+            local newX = startPos.X.Offset + delta.X
+            local newY = startPos.Y.Offset + delta.Y
+            MiniIcon.Position = UDim2.new(startPos.X.Scale, newX, startPos.Y.Scale, newY)
+        end
+    end)
+end
+
+-- optional: keep track of character changes (so TP works after respawn)
+player.CharacterAdded:Connect(function()
+    -- small delay to let character load
+    task.wait(0.2)
+end)
+
+-- small entrance animation
+Frame.Size = UDim2.new(0,0,0,0)
+Frame.BackgroundTransparency = 1
+Frame.Visible = true
+TweenService:Create(Frame, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0,220,0,150), BackgroundTransparency = 0.1}):Play()
